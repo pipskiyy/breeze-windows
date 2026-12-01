@@ -414,9 +414,13 @@ public sealed class PanasonicCloudClient : IDisposable
         }
 
         using var doc = JsonDocument.Parse(respBody);
-        if (doc.RootElement.TryGetProperty("clientId", out var cidEl))
+        if (doc.RootElement.TryGetProperty("clientId", out var cidEl) && !string.IsNullOrWhiteSpace(cidEl.GetString()))
         {
             _tokens.ClientId = cidEl.GetString();
+        }
+        else
+        {
+            throw new InvalidOperationException("Respons login Comfort Cloud tidak menyertakan clientId.");
         }
     }
 
@@ -531,22 +535,24 @@ public sealed class PanasonicCloudClient : IDisposable
             req.Headers.TryAddWithoutValidation("x-client-id", _tokens.ClientId);
         }
 
-        if (payload is not null)
-        {
-            var jsonBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
-            var content = new ByteArrayContent(jsonBytes);
-            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
-            req.Content = content;
-        }
+        // Panasonic Comfort Cloud's API gateway requires Content-Type: application/json
+        // on ALL requests including GET (otherwise it returns HTTP 400 code 4000).
+        var jsonBytes = payload is not null
+            ? Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload))
+            : Array.Empty<byte>();
+        var content = new ByteArrayContent(jsonBytes);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+        req.Content = content;
 
         using var resp = await _http.SendAsync(req, ct);
         var body = await resp.Content.ReadAsStringAsync(ct);
         if (!resp.IsSuccessStatusCode)
         {
             var detail = ExtractApiErrorDetail(body);
+            var endpoint = Uri.TryCreate(url, UriKind.Absolute, out var u) ? $"{method.Method} {u.AbsolutePath}" : method.Method;
             var msg = string.IsNullOrWhiteSpace(detail)
-                ? $"Comfort Cloud HTTP {(int)resp.StatusCode}"
-                : $"Comfort Cloud HTTP {(int)resp.StatusCode}: {detail}";
+                ? $"Comfort Cloud HTTP {(int)resp.StatusCode} [{endpoint}]"
+                : $"Comfort Cloud HTTP {(int)resp.StatusCode} [{endpoint}]: {detail}";
             throw new PanasonicApiException(msg, (int)resp.StatusCode, body);
         }
 
