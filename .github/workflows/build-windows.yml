@@ -1,0 +1,76 @@
+name: Build & Release Breeze Windows
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional version tag to publish a GitHub Release (e.g. v1.0.2)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Determine Version
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = ""
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $tag = $env:GITHUB_REF_NAME
+          } elseif ("${{ github.event.inputs.release_tag }}" -ne "") {
+            $tag = "${{ github.event.inputs.release_tag }}"
+          }
+          $cleanVer = if ($tag -ne "") { $tag.TrimStart('v', 'V') } else { "1.0.0" }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "version=$cleanVer" >> $env:GITHUB_OUTPUT
+
+      - name: Publish Breeze (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish Breeze.csproj -c Release -r win-x64 --self-contained false `
+            -p:Version=${{ steps.ver.outputs.version }} `
+            -p:AssemblyVersion=${{ steps.ver.outputs.version }}.0 `
+            -p:FileVersion=${{ steps.ver.outputs.version }}.0 `
+            -o dist/Breeze-win-x64
+
+      - name: Package Breeze-win-x64.zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/Breeze-win-x64/* -DestinationPath dist/Breeze-win-x64.zip -Force
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Breeze-win-x64
+          path: dist/Breeze-win-x64.zip
+
+      - name: Publish GitHub Release (Auto-Update Channel)
+        if: steps.ver.outputs.tag != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.ver.outputs.tag }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag dist/Breeze-win-x64.zip --clobber
+          } else {
+            gh release create $tag dist/Breeze-win-x64.zip `
+              --title "Breeze $tag" `
+              --generate-notes
+          }

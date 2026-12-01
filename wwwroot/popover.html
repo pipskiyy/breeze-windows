@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breeze · Kontrol Cepat</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/popover.css" />
+</head>
+<body>
+  <main id="popover-shell" class="popover-shell">
+    <!-- PERSISTENT TOP: Header -->
+    <header class="pop-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 10h13.5a3 3 0 1 0-2.6-4.5" />
+            <path d="M3 15h18.5a2.8 2.8 0 1 0-2.4-4.2" />
+            <path d="M6 20h11a2.8 2.8 0 1 1-2.4 4.2" />
+          </svg>
+        </div>
+        <div class="brand-meta">
+          <h1 id="device-name">Panasonic</h1>
+          <div id="device-model" class="model">CS-HU10CKJ</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="conn-pill" class="status-pill" title="Status koneksi Comfort Cloud">
+          <span class="dot"></span>
+          <span id="conn-label">Terhubung</span>
+        </div>
+        <button id="btn-power" class="power-btn" title="Nyalakan / Matikan AC" aria-label="Power AC">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 3v8" />
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- PERSISTENT TOP: Telemetry & Animated AC Module -->
+    <section class="ac-module" aria-label="Status AC dan sensor">
+      <div class="sensor-row">
+        <div class="sensor-pair">
+          <div class="sensor-item">
+            <span class="sensor-label">Indoor</span>
+            <div class="sensor-value tabular"><strong id="indoor-temp">26</strong><span>°C</span></div>
+          </div>
+          <div class="sensor-divider"></div>
+          <div class="sensor-item">
+            <span class="sensor-label">Outdoor</span>
+            <div class="sensor-value tabular"><strong id="outdoor-temp">30</strong><span>°C</span></div>
+          </div>
+        </div>
+        <span id="live-mode-tag" class="live-mode-tag">COOL · L3</span>
+      </div>
+
+      <div class="ac-stage" aria-hidden="true">
+        <svg class="ac-unit-svg" viewBox="0 0 248 102">
+          <defs>
+            <linearGradient id="acBodyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="78%" stop-color="#f5f8f4" />
+              <stop offset="100%" stop-color="#e3eae1" />
+            </linearGradient>
+            <linearGradient id="airflowGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#009735" stop-opacity="0.72" />
+              <stop offset="60%" stop-color="#19e76e" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#19e76e" stop-opacity="0" />
+            </linearGradient>
+            <filter id="unitShadow" x="-10%" y="-15%" width="120%" height="145%">
+              <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0a0b0a" flood-opacity="0.1" />
+            </filter>
+          </defs>
+
+          <g id="airflow-group" class="airflow-group swinging">
+            <path class="air-stream" d="M 58 51 C 52 67, 42 80, 30 95" />
+            <path class="air-stream" d="M 80 51 C 75 69, 68 83, 58 97" />
+            <path class="air-stream" d="M 102 51 C 99 69, 95 84, 89 99" />
+            <path class="air-stream" d="M 124 51 C 124 70, 124 86, 124 100" />
+            <path class="air-stream" d="M 146 51 C 149 69, 153 84, 159 99" />
+            <path class="air-stream" d="M 168 51 C 173 69, 180 83, 190 97" />
+            <path class="air-stream" d="M 190 51 C 196 67, 206 80, 218 95" />
+          </g>
+
+          <g id="nanoe-particles" class="nanoe-particles">
+            <circle class="nanoe-dot" cx="48" cy="70" r="1.5" />
+            <circle class="nanoe-dot" cx="110" cy="80" r="1.3" />
+            <circle class="nanoe-dot" cx="164" cy="68" r="1.6" />
+            <circle class="nanoe-dot" cx="202" cy="78" r="1.2" />
+          </g>
+
+          <g filter="url(#unitShadow)">
+            <rect x="24" y="6" width="200" height="43" rx="9" fill="url(#acBodyGrad)" stroke="#c7d4c4" stroke-width="1.1" />
+            <path d="M 29 45 L 219 45 L 213 51 C 212 52 210 53 208 53 L 40 53 C 38 53 36 52 35 51 Z" fill="#dbe3d9" />
+            <rect x="38" y="39" width="172" height="6.5" rx="3.2" fill="#16241b" />
+            <rect class="ac-louver" x="42" y="43" width="164" height="3" rx="1.5" fill="#46584b" />
+            <text x="41" y="24" fill="#575d56" font-size="6.4" font-weight="700" letter-spacing="1.4" font-family="Segoe UI, sans-serif">PANASONIC</text>
+            <text id="ac-led-temp" x="206" y="25" text-anchor="end" fill="#009735" font-size="8.4" font-weight="700" font-family="Cascadia Mono, Consolas, monospace">26°</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- PERSISTENT TOP: Target Suhu + ECO + Slider (NO "Target 26 °C" bar!) -->
+    <section class="temp-header">
+      <div>
+        <div class="temp-label">TARGET SUHU</div>
+        <div class="temp-readout tabular">
+          <span id="target-temp-num" class="temp-number">26</span>
+          <span class="temp-unit">°C</span>
+        </div>
+      </div>
+
+      <button id="btn-eco" class="eco-pill" role="switch" aria-checked="true" title="Aktifkan / Nonaktifkan AI ECO">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+        </svg>
+        <span>ECO</span>
+        <span id="eco-switch" class="toggle-switch on"></span>
+      </button>
+    </section>
+
+    <section class="slider-row" aria-label="Pengatur suhu">
+      <button id="btn-temp-down" class="step-btn" title="Turunkan suhu" aria-label="Turunkan suhu">−</button>
+      <div id="temp-slider" class="temp-slider-track" role="slider" aria-valuemin="16" aria-valuemax="30" aria-valuenow="26" tabindex="0">
+        <div id="temp-slider-fill" class="temp-slider-fill"></div>
+        <div class="temp-slider-ticks" id="temp-slider-ticks"></div>
+        <div id="temp-slider-thumb" class="temp-slider-thumb"></div>
+      </div>
+      <button id="btn-temp-up" class="step-btn" title="Naikkan suhu" aria-label="Naikkan suhu">+</button>
+    </section>
+
+    <div class="slider-captions tabular">
+      <span>16°</span>
+      <span id="ac-state-caption" class="center-state">AC menyala</span>
+      <span>30°</span>
+    </div>
+
+    <!-- SWITCHABLE LOWER VIEWPORT (ONLY THIS SECTION SLIDES!) -->
+    <section class="lower-viewport">
+      <!-- Lower Home Controls -->
+      <div id="lower-home" class="lower-pane lower-home">
+        <div class="tiles-grid" aria-label="Kontrol cepat">
+          <button id="tile-mode" class="control-tile active" title="Pilih Mode Operasi">
+            <span id="tile-mode-icon"></span>
+            <span id="tile-mode-label">Cool</span>
+          </button>
+          <button id="tile-fan" class="control-tile active" title="Pilih Kecepatan Kipas (Level 1–5)">
+            <svg id="tile-fan-icon" class="fan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z" />
+              <circle cx="12" cy="12" r="1.5" />
+            </svg>
+            <span id="tile-fan-label">Level 3</span>
+          </button>
+          <button id="tile-quiet" class="control-tile no-chevron" title="Aktifkan mode kipas Quiet (menonaktifkan kontrol Fan)">
+            <span id="tile-quiet-icon"></span>
+            <span id="tile-quiet-label">Quiet</span>
+          </button>
+          <button id="tile-swing" class="control-tile active" title="Pilih Arah Angin AEROWINGS">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18M3 12h18" />
+              <path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+            </svg>
+            <span id="tile-swing-label">Swing</span>
+          </button>
+        </div>
+
+        <div class="bottom-controls">
+          <button id="btn-preset" class="preset-btn" title="Pilih Preset Cepat">
+            <span class="left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+                <circle cx="9" cy="6" r="2" fill="#ffffff" />
+                <circle cx="15" cy="12" r="2" fill="#ffffff" />
+                <circle cx="11" cy="18" r="2" fill="#ffffff" />
+              </svg>
+              <span id="preset-label">Preset</span>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+
+          <button id="btn-timer" class="timer-btn" title="Atur Timer Otomatis AC">
+            <span class="left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 1.5" />
+                <path d="M9 2h6" />
+              </svg>
+              <span id="timer-label">Timer</span>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+
+          <button id="btn-nanoe" class="nanoe-pill" role="switch" aria-checked="true" title="Aktifkan / Nonaktifkan nanoe™ X">
+            <span class="left">
+              <!-- Authentic Panasonic nanoe™ X droplet-crescent + ion dot mark -->
+              <svg class="nanoe-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M9.6 2.6C5.3 2.6 2.4 6.7 2.4 12c0 5.3 3 9.4 7.1 9.4 3 0 5-1.8 5-4.3 0-1.5-.8-2.5-1.5-3.5-.6-.8-.6-2.2.1-3.1.9-1.1 1.8-2.3 1.8-3.9 0-2.4-2.3-4-5.3-4Z" />
+                <circle cx="18.8" cy="12.2" r="3.05" />
+              </svg>
+              <span class="nanoe-word">nanoe<span class="nanoe-x">X</span></span>
+            </span>
+            <span id="nanoe-switch" class="toggle-switch on"></span>
+          </button>
+        </div>
+
+        <button id="btn-energy-card" class="energy-mini-card" title="Buka Dashboard Suhu &amp; Energi">
+          <div class="em-left">
+            <div class="em-eyebrow">
+              <span class="em-dot"></span>
+              <span>ENERGI HARI INI</span>
+            </div>
+            <div class="em-metrics tabular">
+              <strong id="em-kwh">2,43 kWh</strong>
+              <span class="em-sep">·</span>
+              <span id="em-cost" class="em-cost">Rp4.121</span>
+            </div>
+          </div>
+          <div class="em-right">
+            <div id="em-spark" class="em-spark" aria-hidden="true"></div>
+            <svg class="em-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- Lower Sub-Panel (Slides into just the lower section!) -->
+      <div id="lower-sub" class="lower-pane lower-sub" aria-hidden="true">
+        <div class="sub-bar">
+          <button id="sub-back" class="back-btn" aria-label="Kembali">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            <span>Kembali</span>
+          </button>
+          <div class="sub-bar-title">
+            <span id="sub-index" class="sub-index">01</span>
+            <span id="sub-title">Mode Operasi</span>
+          </div>
+        </div>
+        <div id="sub-body" class="sub-scroll"></div>
+      </div>
+    </section>
+
+    <!-- PERSISTENT FOOTER -->
+    <div class="sync-row">
+      <span id="sync-label" class="tabular">Dibaca 16.14 WIB</span>
+      <button id="btn-refresh" class="icon-btn" title="Refresh status sekarang" aria-label="Refresh">
+        <svg id="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <path d="M21 3v6h-6" />
+        </svg>
+      </button>
+    </div>
+
+    <footer class="pop-footer">
+      <button id="btn-dashboard" class="dashboard-link" title="Buka jendela Dashboard Suhu & Energi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18" />
+          <path d="m7 15 4-4 3 3 6-6" />
+        </svg>
+        <span>Dashboard</span>
+      </button>
+
+      <div class="footer-right">
+        <button id="btn-settings" class="icon-btn" title="Pengaturan & Akun Panasonic ID" aria-label="Pengaturan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+        </button>
+        <button id="btn-more" class="icon-btn" title="Opsi lainnya" aria-label="Lainnya">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="1.7" />
+            <circle cx="12" cy="12" r="1.7" />
+            <circle cx="19" cy="12" r="1.7" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="js/format.js"></script>
+  <script src="js/bridge.js"></script>
+  <script src="js/popover.js"></script>
+</body>
+</html>

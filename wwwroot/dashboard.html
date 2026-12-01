@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breeze · Suhu & Energi</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+</head>
+<body>
+  <div class="dash-wrap">
+    <!-- Top Header -->
+    <header class="dash-header">
+      <div class="dash-title-group">
+        <div class="dash-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 10h13.5a3 3 0 1 0-2.6-4.5" />
+            <path d="M3 15h18.5a2.8 2.8 0 1 0-2.4-4.2" />
+            <path d="M6 20h11a2.8 2.8 0 1 1-2.4 4.2" />
+          </svg>
+        </div>
+        <div>
+          <h1>Suhu &amp; energi</h1>
+          <div id="dash-device-model" class="subtitle">CS-HU10CKJ · PANASONIC COMFORT CLOUD</div>
+        </div>
+      </div>
+
+      <div class="dash-header-right">
+        <button id="btn-dash-login" class="login-chip">Login Panasonic ID</button>
+        <div id="dash-conn-pill" class="status-pill">
+          <span class="dot"></span>
+          <span id="dash-conn-label">Terhubung</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- View Mode Bar -->
+    <div class="view-bar">
+      <div class="view-bar-left">
+        <span class="view-label">Tampilan</span>
+        <div class="segmented" role="tablist">
+          <button id="tab-ringkasan" class="seg-btn" role="tab" aria-selected="false">Ringkasan</button>
+          <button id="tab-panasonic" class="seg-btn active" role="tab" aria-selected="true">Panasonic</button>
+        </div>
+      </div>
+
+      <div class="auto-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <path d="M21 3v6h-6" />
+        </svg>
+        <span id="auto-interval-label">Otomatis · tiap 5 menit</span>
+      </div>
+    </div>
+
+    <!-- VIEW 1: RINGKASAN -->
+    <section id="view-ringkasan" class="view-section hidden">
+      <div class="summary-grid">
+        <div class="card live-control-card">
+          <div class="live-top">
+            <div>
+              <div class="kpi-label">01 · Kontrol Langsung</div>
+              <div id="sum-device-title" class="chart-title">Panasonic · CS-HU10CKJ</div>
+            </div>
+            <button id="sum-power-btn" class="btn-fetch" style="height:34px;">AC Menyala</button>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+            <div>
+              <div class="kpi-label">Target Suhu</div>
+              <div class="live-temp-big tabular"><span id="sum-target-temp" style="color:var(--ink); font-size:inherit;">26</span><span> °C</span></div>
+            </div>
+            <div class="live-stepper">
+              <button id="sum-temp-down" class="live-step-btn" aria-label="Turunkan suhu">−</button>
+              <button id="sum-temp-up" class="live-step-btn" aria-label="Naikkan suhu">+</button>
+            </div>
+          </div>
+
+          <div class="live-toggles">
+            <button id="sum-eco-btn" class="quick-chip on">
+              <span>AI ECO</span>
+              <span id="sum-eco-sw" class="toggle-switch on"></span>
+            </button>
+            <button id="sum-nanoe-btn" class="quick-chip on">
+              <span>nanoe X</span>
+              <span id="sum-nanoe-sw" class="toggle-switch on"></span>
+            </button>
+            <button id="sum-quiet-btn" class="quick-chip on">
+              <span>Quiet Mode</span>
+              <span id="sum-quiet-sw" class="toggle-switch on"></span>
+            </button>
+            <button id="sum-swing-btn" class="quick-chip on">
+              <span>AEROWINGS Swing</span>
+              <span id="sum-swing-sw" class="toggle-switch on"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="chart-title"><span class="section-index">02</span>Ringkasan Hari Ini</div>
+          <div class="insight-list tabular">
+            <div class="insight-row">
+              <span class="k">Suhu ruangan (Indoor)</span>
+              <span id="sum-indoor" class="v" style="color:var(--blue);">26 °C</span>
+            </div>
+            <div class="insight-row">
+              <span class="k">Suhu luar (Outdoor)</span>
+              <span id="sum-outdoor" class="v" style="color:var(--amber);">30 °C</span>
+            </div>
+            <div class="insight-row">
+              <span class="k">Total energi tercatat</span>
+              <span id="sum-energy" class="v">2,425 kWh</span>
+            </div>
+            <div class="insight-row">
+              <span class="k">Estimasi biaya listrik</span>
+              <span id="sum-cost" class="v">Rp4.121,36</span>
+            </div>
+            <div class="insight-row">
+              <span class="k">Jam pemakaian tertinggi</span>
+              <span id="sum-peak" class="v">11.00 WIB (0,665 kWh)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: PANASONIC HISTORY & ANALYTICS -->
+    <section id="view-panasonic" class="view-section">
+      <!-- Filter Panel -->
+      <div class="card">
+        <div class="filter-top">
+          <div class="filter-controls">
+            <div class="field-group">
+              <span class="field-label">Periode</span>
+              <div class="segmented">
+                <button id="period-day" class="seg-btn active">Per jam</button>
+                <button id="period-month" class="seg-btn">Per hari</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Tanggal</span>
+              <div class="date-picker-box">
+                <button id="date-prev" class="date-nav-btn" title="Sebelumnya" aria-label="Tanggal sebelumnya">‹</button>
+                <label class="date-input-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                  </svg>
+                  <span id="date-display" class="tabular">30 Nov 2026</span>
+                  <input id="date-picker" class="date-native-input" type="date" />
+                </label>
+                <button id="date-next" class="date-nav-btn" title="Berikutnya" aria-label="Tanggal berikutnya">›</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="tarif-input">Tarif estimasi</label>
+              <div class="tarif-box">
+                <input id="tarif-input" class="tarif-input tabular" type="text" value="1.699,53" />
+                <span class="tarif-unit">Rp/kWh</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-fetch-history" class="btn-fetch">
+            <svg id="fetch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            <span>Baca histori</span>
+          </button>
+        </div>
+
+        <div class="filter-footer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+          <span id="history-date-caption">30 November 2026 · WIB</span>
+        </div>
+      </div>
+
+      <!-- 3 KPI Cards -->
+      <div class="kpi-grid" style="margin-top:16px;">
+        <div class="kpi-card">
+          <div class="kpi-label">Energi data tersedia</div>
+          <div class="kpi-value tabular"><span id="kpi-energy">2,425</span><span class="unit">kWh</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Estimasi biaya</div>
+          <div class="kpi-value tabular"><span id="kpi-cost">Rp4.121,36</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Kelengkapan energi</div>
+          <div class="kpi-value tabular"><span id="kpi-completeness">16/24</span><span id="kpi-completeness-unit" class="unit">jam</span></div>
+        </div>
+      </div>
+
+      <!-- Temperature Multi-Series Chart -->
+      <div class="card" style="margin-top:16px;">
+        <div class="chart-header">
+          <h2 class="chart-title"><span class="section-index">01</span>Suhu rata-rata</h2>
+          <div class="series-pills">
+            <button id="toggle-indoor" class="series-pill indoor active">
+              <span class="badge-check">✓</span> Indoor
+            </button>
+            <button id="toggle-outdoor" class="series-pill outdoor active">
+              <span class="badge-check">✓</span> Outdoor
+            </button>
+            <button id="toggle-target" class="series-pill target active">
+              <span class="badge-check">✓</span> Target
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap">
+          <svg id="temp-chart-svg" class="chart-svg"></svg>
+        </div>
+
+        <div id="temp-readout" class="chart-readout tabular">
+          <span class="time-tag">Jam 13.00 WIB</span>
+          <span class="val-indoor">Indoor 26 °C</span>
+          <span class="val-outdoor">Outdoor 34 °C</span>
+          <span class="val-target">Target 26 °C</span>
+        </div>
+        <p class="chart-caption">Pilih titik atau baris tabel untuk melihat nilainya. Suhu adalah rata-rata Panasonic per periode; data kosong menjadi celah.</p>
+      </div>
+
+      <!-- Energy Bar Chart -->
+      <div class="card" style="margin-top:16px;">
+        <div class="chart-header">
+          <h2 class="chart-title"><span class="section-index">02</span>Energi per periode</h2>
+          <div class="segmented">
+            <button id="unit-kwh" class="seg-btn active">kWh</button>
+            <button id="unit-idr" class="seg-btn">IDR</button>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap energy-wrap">
+          <svg id="energy-chart-svg" class="chart-svg"></svg>
+        </div>
+      </div>
+
+      <!-- Hourly / Daily Detail Table -->
+      <div class="card" style="margin-top:16px;">
+        <div class="table-header">
+          <div class="table-header-left">
+            <h2><span class="section-index">03</span><span id="table-title">Detail per jam</span></h2>
+            <span id="table-tz" class="table-tz">WIB</span>
+          </div>
+          <span id="table-count" class="table-count tabular">16/24 jam dengan energi</span>
+        </div>
+        <p class="table-sub">Suhu rata-rata Panasonic. Quiet/ECO: catatan Breeze per jam, sesuai status saat dibaca. — berarti belum tersedia.</p>
+
+        <div style="overflow-x:auto;">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th id="th-time">Jam</th>
+                <th class="th-indoor">Indoor<span class="th-unit">°C</span></th>
+                <th class="th-outdoor">Outdoor<span class="th-unit">°C</span></th>
+                <th class="th-target">Target<span class="th-unit">°C</span></th>
+                <th class="col-center">Quiet</th>
+                <th class="col-center">ECO</th>
+                <th>Energi<span class="th-unit">kWh</span></th>
+                <th>Biaya est.<span class="th-unit">Rp</span></th>
+              </tr>
+            </thead>
+            <tbody id="detail-tbody" class="tabular"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/format.js"></script>
+  <script src="js/bridge.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
