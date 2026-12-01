@@ -11,9 +11,9 @@
     <RootNamespace>Breeze</RootNamespace>
     <Product>Breeze for Panasonic AC</Product>
     <Description>Minimalist Windows system tray controller &amp; energy dashboard for Panasonic Comfort Cloud AC (CS-HU10CKJ)</Description>
-    <Version>1.0.1</Version>
-    <AssemblyVersion>1.0.1.0</AssemblyVersion>
-    <FileVersion>1.0.1.0</FileVersion>
+    <Version>1.0.2</Version>
+    <AssemblyVersion>1.0.2.0</AssemblyVersion>
+    <FileVersion>1.0.2.0</FileVersion>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ForceDesignerDpiUnaware>false</ForceDesignerDpiUnaware>
   </PropertyGroup>

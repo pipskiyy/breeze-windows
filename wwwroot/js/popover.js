@@ -589,6 +589,15 @@
       $('sub-index').textContent = '06';
       $('sub-title').textContent = 'Pengaturan & Akun';
 
+      if (st.lastError && !st.demoMode) {
+        const errBox = document.createElement('div');
+        errBox.className = 'setting-row';
+        errBox.style.background = '#fef2f2';
+        errBox.style.borderColor = '#fecaca';
+        errBox.innerHTML = `<div><div class="label" style="color:#991b1b">Status Koneksi</div><div class="sub" style="color:#b91c1c;user-select:text">${st.lastError}</div></div>`;
+        body.appendChild(errBox);
+      }
+
       const loginBtn = document.createElement('button');
       loginBtn.className = 'drawer-btn-primary';
       loginBtn.textContent = st.authenticated ? 'Login Ulang Panasonic ID' : 'Login dengan Panasonic ID';

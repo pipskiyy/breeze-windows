@@ -85,15 +85,23 @@ public sealed class BreezeController : IDisposable
         _settings.DemoMode = false;
         _storage.SaveSettings(_settings);
         await RefreshStatusAsync(forceDiscover: true);
-        RequestToast?.Invoke("Berhasil terhubung ke Panasonic Comfort Cloud", "success");
+        if (_status.Connected && !_status.DemoMode)
+        {
+            RequestToast?.Invoke($"Terhubung ke {_status.DeviceName} ({_status.DeviceModel})", "success");
+        }
     }
 
     public async Task RefreshStatusAsync(bool forceDiscover = false)
     {
-        if (!await _syncLock.WaitAsync(0)) return;
+        if (!await _syncLock.WaitAsync(forceDiscover ? 15000 : 0)) return;
         try
         {
             _status.IsSyncing = true;
+            if (!_settings.DemoMode && _cloud.IsAuthenticated)
+            {
+                _status.DemoMode = false;
+                _status.Authenticated = true;
+            }
             BroadcastState();
 
             if (_settings.DemoMode || !_cloud.IsAuthenticated)
@@ -114,9 +122,9 @@ public sealed class BreezeController : IDisposable
             if (forceDiscover || _devices.Count == 0 || _devices[0].Guid == "demo-cs-hu10ckj")
             {
                 var found = await _cloud.GetDevicesAsync();
-                if (found.Count > 0)
+                _devices = found;
+                if (_devices.Count > 0)
                 {
-                    _devices = found;
                     if (string.IsNullOrWhiteSpace(_settings.SelectedDeviceGuid) ||
                         !_devices.Any(d => d.Guid == _settings.SelectedDeviceGuid))
                     {
@@ -126,15 +134,24 @@ public sealed class BreezeController : IDisposable
                 }
             }
 
-            var active = _devices.FirstOrDefault(d => d.Guid == _settings.SelectedDeviceGuid) ?? _devices.FirstOrDefault();
+            var active = _devices.FirstOrDefault(d => d.Guid == _settings.SelectedDeviceGuid && d.Guid != "demo-cs-hu10ckj")
+                         ?? _devices.FirstOrDefault(d => d.Guid != "demo-cs-hu10ckj");
             if (active is null)
             {
+                _status.DemoMode = false;
+                _status.Authenticated = true;
                 _status.Connected = false;
-                _status.ConnectionLabel = "Perangkat tidak ditemukan";
+                _status.ConnectionLabel = "Unit AC tidak ditemukan";
+                _status.LastError = "Akun Panasonic terhubung, tetapi belum ada unit AC yang terdeteksi.";
+                if (forceDiscover) RequestToast?.Invoke(_status.LastError, "error");
                 return;
             }
 
             var live = await _cloud.GetDeviceStatusAsync(active);
+            live.DemoMode = false;
+            live.Authenticated = true;
+            live.Connected = true;
+            live.ConnectionLabel = "Terhubung";
             live.TimezoneLabel = GetTimezoneShortName();
             live.LastUpdatedLabel = $"Dibaca {DateTime.Now:HH.mm} {live.TimezoneLabel}";
             live.ActivePresetId = MatchPreset(live);
@@ -161,9 +178,15 @@ public sealed class BreezeController : IDisposable
         }
         catch (Exception ex)
         {
+            _status.DemoMode = _settings.DemoMode || !_cloud.IsAuthenticated;
+            _status.Authenticated = _cloud.IsAuthenticated;
             _status.Connected = false;
             _status.ConnectionLabel = "Terputus";
             _status.LastError = ex.Message;
+            if (forceDiscover)
+            {
+                RequestToast?.Invoke(ex.Message, "error");
+            }
         }
         finally
         {
@@ -607,8 +630,18 @@ public sealed class BreezeController : IDisposable
         RecordHourlySnapshot(_status);
         BroadcastState();
 
-        if (!_settings.DemoMode && _cloud.IsAuthenticated && apiParams.Count > 0 && !string.IsNullOrWhiteSpace(_status.DeviceGuid))
+        if (!_settings.DemoMode && _cloud.IsAuthenticated && apiParams.Count > 0)
         {
+            if (string.IsNullOrWhiteSpace(_status.DeviceGuid) || _status.DeviceGuid == "demo-cs-hu10ckj")
+            {
+                await RefreshStatusAsync(forceDiscover: true);
+            }
+
+            if (string.IsNullOrWhiteSpace(_status.DeviceGuid) || _status.DeviceGuid == "demo-cs-hu10ckj")
+            {
+                throw new InvalidOperationException(_status.LastError ?? "Unit AC belum terhubung. Coba Refresh atau Login ulang di Pengaturan.");
+            }
+
             await _cloud.ControlDeviceAsync(_status.DeviceGuid, apiParams);
         }
     }

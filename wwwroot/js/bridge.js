@@ -86,12 +86,12 @@
       ]
     },
     update: {
-      currentVersion: '1.0.1',
-      latestVersion: '1.0.1',
+      currentVersion: '1.0.2',
+      latestVersion: '1.0.2',
       updateAvailable: false,
       repo: 'pipskiyy/breeze-windows',
       status: 'up_to_date',
-      message: 'Sudah versi terbaru (v1.0.1)'
+      message: 'Sudah versi terbaru (v1.0.2)'
     }
   };
 

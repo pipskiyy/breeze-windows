@@ -191,7 +191,6 @@ public sealed class PanasonicCloudClient : IDisposable
                     // Skip Aquarea (deviceType "2") and HWS (deviceType "11")
                     var devType = dev.TryGetProperty("deviceType", out var dt) ? dt.ToString() : "";
                     if (devType is "2" or "11") continue;
-                    if (!dev.TryGetProperty("parameters", out _)) continue;
 
                     var id = dev.TryGetProperty("deviceHashGuid", out var hashEl) && !string.IsNullOrWhiteSpace(hashEl.GetString())
                         ? hashEl.GetString()!
@@ -220,6 +219,11 @@ public sealed class PanasonicCloudClient : IDisposable
         {
             doc = await ExecuteApiAsync(HttpMethod.Get, $"{BasePathAcc}/deviceStatus/{encodedGuid}", null, ct);
         }
+        catch (PanasonicApiException ex) when (ex.IsAgreementRequired)
+        {
+            await AcceptPendingAgreementsAsync(ct);
+            doc = await ExecuteApiAsync(HttpMethod.Get, $"{BasePathAcc}/deviceStatus/{encodedGuid}", null, ct);
+        }
         catch
         {
             doc = await ExecuteApiAsync(HttpMethod.Get, $"{BasePathAcc}/deviceStatus/now/{encodedGuid}", null, ct);
@@ -244,7 +248,7 @@ public sealed class PanasonicCloudClient : IDisposable
                 TargetTemp = NormalizeTemp(ReadDouble(p, "temperatureSet", 26.0)) ?? 26.0,
                 InsideTemp = NormalizeTemp(ReadDouble(p, "insideTemperature", double.NaN)),
                 OutsideTemp = NormalizeTemp(ReadDouble(p, "outTemperature", double.NaN)),
-                FanSpeed = Math.Clamp(ReadInt(p, "fanSpeed", 0), 0, 5),
+                FanSpeed = Math.Clamp(ReadInt(p, "fanSpeed", 3), 1, 5),
                 EcoMode = MapEcoMode(ReadInt(p, "ecoMode", 0)),
                 AiEco = ReadInt(p, "ecoFunctionData", 1) == 2,
                 Nanoe = ReadInt(p, "nanoe", 1) is 2 or 3 or 4,
@@ -398,7 +402,17 @@ public sealed class PanasonicCloudClient : IDisposable
 
     private async Task RetrieveClientIdAsync(CancellationToken ct)
     {
-        var respBody = await SendSignedRawAsync(HttpMethod.Post, $"{BasePathAcc}/auth/v2/login", new { language = 0 }, includeClientId: false, ct);
+        string respBody;
+        try
+        {
+            respBody = await SendSignedRawAsync(HttpMethod.Post, $"{BasePathAcc}/auth/v2/login", new { language = 0 }, includeClientId: false, ct);
+        }
+        catch (PanasonicApiException ex) when (ex.IsVersionOutdated)
+        {
+            await _appVersions.RefreshAsync(_http, _tokens, ct);
+            respBody = await SendSignedRawAsync(HttpMethod.Post, $"{BasePathAcc}/auth/v2/login", new { language = 0 }, includeClientId: false, ct);
+        }
+
         using var doc = JsonDocument.Parse(respBody);
         if (doc.RootElement.TryGetProperty("clientId", out var cidEl))
         {
@@ -408,36 +422,58 @@ public sealed class PanasonicCloudClient : IDisposable
 
     private async Task AcceptPendingAgreementsAsync(CancellationToken ct)
     {
+        // Comfort Cloud App 4.4+ / 5.x exclusively uses v2 agreement endpoints:
+        // GET /auth/v2/agreement/documents + GET /auth/v2/agreement/status + PUT /auth/v2/agreement/status
+        // Acceptable types: 1 = Terms, 2 = Privacy Policy, 4 = Cookie Policy (exclude 3 = Turkey-only Service Agreement)
+        var acceptableTypes = new HashSet<int> { 1, 2, 4 };
+
         using var docsDoc = await ExecuteApiAsync(HttpMethod.Get, $"{BasePathAcc}/auth/v2/agreement/documents?language=0&includeContent=0", null, ct);
-        if (!docsDoc.RootElement.TryGetProperty("agreementList", out var listEl) &&
-            docsDoc.RootElement.ValueKind != JsonValueKind.Array)
+        var acceptedVersions = new Dictionary<int, string>();
+        try
+        {
+            using var statusDoc = await ExecuteApiAsync(HttpMethod.Get, $"{BasePathAcc}/auth/v2/agreement/status", null, ct);
+            if (statusDoc.RootElement.TryGetProperty("agreementList", out var accList) && accList.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in accList.EnumerateArray())
+                {
+                    if (TryReadIntFlexible(item, "type", out var t) &&
+                        item.TryGetProperty("version", out var v) &&
+                        v.ValueKind == JsonValueKind.String)
+                    {
+                        acceptedVersions[t] = v.GetString() ?? string.Empty;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Proceed even if reading current status fails
+        }
+
+        if (!docsDoc.RootElement.TryGetProperty("agreementList", out var listEl) || listEl.ValueKind != JsonValueKind.Array)
         {
             return;
         }
 
-        var items = docsDoc.RootElement.ValueKind == JsonValueKind.Array ? docsDoc.RootElement : listEl;
-        foreach (var item in items.EnumerateArray())
+        var toAccept = new List<object>();
+        foreach (var item in listEl.EnumerateArray())
         {
-            if (!item.TryGetProperty("type", out var tEl) || !item.TryGetProperty("version", out var vEl)) continue;
-            var typeVal = tEl.GetInt32();
-            if (typeVal == 5) continue; // Exclude Turkey-only service agreement, matching official app
+            if (!TryReadIntFlexible(item, "type", out var typeVal)) continue;
+            if (!acceptableTypes.Contains(typeVal)) continue;
+            if (!item.TryGetProperty("version", out var vEl) || vEl.ValueKind != JsonValueKind.String) continue;
             var verVal = vEl.GetString();
             if (string.IsNullOrWhiteSpace(verVal)) continue;
+            if (acceptedVersions.TryGetValue(typeVal, out var already) && already == verVal) continue;
 
-            try
-            {
-                using var _ = await ExecuteApiAsync(HttpMethod.Post, $"{BasePathAcc}/auth/agreement/status/", new
-                {
-                    type = typeVal,
-                    version = verVal,
-                    status = 1
-                }, ct);
-            }
-            catch
-            {
-                // Continue accepting remaining documents.
-            }
+            toAccept.Add(new { type = typeVal, version = verVal });
         }
+
+        if (toAccept.Count == 0) return;
+
+        using var _ = await ExecuteApiAsync(HttpMethod.Put, $"{BasePathAcc}/auth/v2/agreement/status", new
+        {
+            agreementList = toAccept
+        }, ct);
     }
 
     private async Task<JsonDocument> ExecuteApiAsync(HttpMethod method, string url, object? payload, CancellationToken ct)
@@ -497,17 +533,50 @@ public sealed class PanasonicCloudClient : IDisposable
 
         if (payload is not null)
         {
-            req.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            var jsonBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
+            var content = new ByteArrayContent(jsonBytes);
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+            req.Content = content;
         }
 
         using var resp = await _http.SendAsync(req, ct);
         var body = await resp.Content.ReadAsStringAsync(ct);
         if (!resp.IsSuccessStatusCode)
         {
-            throw new PanasonicApiException($"Comfort Cloud HTTP {(int)resp.StatusCode}", (int)resp.StatusCode, body);
+            var detail = ExtractApiErrorDetail(body);
+            var msg = string.IsNullOrWhiteSpace(detail)
+                ? $"Comfort Cloud HTTP {(int)resp.StatusCode}"
+                : $"Comfort Cloud HTTP {(int)resp.StatusCode}: {detail}";
+            throw new PanasonicApiException(msg, (int)resp.StatusCode, body);
         }
 
         return body;
+    }
+
+    private static string ExtractApiErrorDetail(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return string.Empty;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var root = doc.RootElement;
+            var code = root.TryGetProperty("code", out var cEl) ? cEl.ToString() : null;
+            var msg = root.TryGetProperty("message", out var mEl) ? mEl.GetString() : null;
+            if (!string.IsNullOrWhiteSpace(code) && !string.IsNullOrWhiteSpace(msg)) return $"{msg} ({code})";
+            if (!string.IsNullOrWhiteSpace(msg)) return msg;
+            if (!string.IsNullOrWhiteSpace(code)) return $"code {code}";
+        }
+        catch { }
+        return body.Length > 90 ? body[..90] : body;
+    }
+
+    private static bool TryReadIntFlexible(JsonElement el, string prop, out int value)
+    {
+        value = 0;
+        if (!el.TryGetProperty(prop, out var v)) return false;
+        if (v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out value)) return true;
+        if (v.ValueKind == JsonValueKind.String && int.TryParse(v.GetString(), out value)) return true;
+        return false;
     }
 
     private void ApplyTokenResponse(string jsonBody, long receivedAtUnix)
